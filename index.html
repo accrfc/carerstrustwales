@@ -1,0 +1,2614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Day in Alex's Life</title>
+<style>
+/* ===========================
+   CSS CUSTOM PROPERTIES
+   =========================== */
+:root {
+  --bg: #0f0e17;
+  --bg2: #1a1a2e;
+  --bg3: #16213e;
+  --primary: #f4a261;
+  --secondary: #2a9d8f;
+  --danger: #e76f51;
+  --text: #fefae0;
+  --text-dim: #a8a4a0;
+  --chrome: #264653;
+  --success: #52b788;
+  --font: 'Courier New', Courier, monospace;
+  --radius: 2px;
+  --text-scale: 1;
+}
+
+/* ===========================
+   RESET & BASE
+   =========================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 15px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: absolute; top: -40px; left: 0;
+  background: var(--primary); color: var(--bg);
+  padding: 8px 16px; z-index: 9999; font-family: var(--font);
+  text-decoration: none; font-weight: bold;
+}
+.skip-link:focus { top: 0; }
+
+/* ===========================
+   GAME CONTAINER
+   =========================== */
+#game-root {
+  max-width: 760px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ===========================
+   HUD
+   =========================== */
+#hud {
+  background: var(--bg2);
+  border-bottom: 4px solid var(--chrome);
+  padding: 8px 12px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+#hud.visible { display: flex; }
+
+#chapter-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.chapter-dot {
+  width: 10px; height: 10px;
+  background: var(--chrome);
+  border: 2px solid var(--text-dim);
+  display: inline-block;
+}
+.chapter-dot.done { background: var(--success); border-color: var(--success); }
+.chapter-dot.current {
+  background: var(--primary);
+  border-color: var(--primary);
+  animation: pulse-dot 1s infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+#hud-title {
+  flex: 1;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  text-align: center;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+#hud-stats {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.stat-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 60px;
+}
+.stat-label {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.stat-bar {
+  width: 60px; height: 8px;
+  background: var(--chrome);
+  position: relative;
+  border: 1px solid var(--text-dim);
+}
+.stat-bar-fill {
+  height: 100%;
+  transition: width 0.4s ease;
+}
+.stat-energy .stat-bar-fill { background: var(--success); }
+.stat-pressure .stat-bar-fill { background: var(--danger); }
+.stat-support .stat-bar-fill { background: var(--secondary); }
+
+#hud-btns {
+  display: flex;
+  gap: 6px;
+}
+
+/* ===========================
+   BUTTONS
+   =========================== */
+.btn {
+  background: var(--primary);
+  color: var(--bg);
+  border: none;
+  padding: 10px 18px;
+  font-family: var(--font);
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 var(--chrome);
+  transition: transform 0.08s, box-shadow 0.08s;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 0.85rem;
+  border-radius: var(--radius);
+  display: inline-block;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.btn:hover, .btn:focus {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--chrome);
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.btn:active { transform: translate(4px, 4px); box-shadow: none; }
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  box-shadow: 3px 3px 0 var(--chrome);
+}
+.btn-sm:hover, .btn-sm:focus {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--chrome);
+}
+
+.btn-secondary {
+  background: var(--chrome);
+  color: var(--text);
+}
+.btn-danger { background: var(--danger); }
+.btn-success { background: var(--success); }
+.btn-dim { background: var(--bg3); color: var(--text-dim); border: 2px solid var(--chrome); box-shadow: none; }
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+.choice-btn {
+  background: var(--bg3);
+  color: var(--text);
+  border: 2px solid var(--chrome);
+  padding: 12px 16px;
+  font-family: var(--font);
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  transition: border-color 0.1s, background 0.1s;
+  border-radius: var(--radius);
+  box-shadow: 3px 3px 0 var(--chrome);
+}
+.choice-btn:hover, .choice-btn:focus {
+  border-color: var(--primary);
+  background: var(--bg2);
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.choice-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.choice-btn .key-hint {
+  color: var(--primary);
+  font-weight: bold;
+  margin-right: 8px;
+  font-size: 0.75rem;
+}
+
+/* ===========================
+   SCREENS
+   =========================== */
+.screen {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  padding: 20px 16px;
+  animation: fade-in 0.3s ease;
+}
+.screen.active { display: flex; }
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===========================
+   TITLE SCREEN
+   =========================== */
+#screen-title {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 20px;
+  min-height: 100vh;
+  padding: 40px 20px;
+}
+
+.game-logo {
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: var(--primary);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  line-height: 1.2;
+  text-shadow: 4px 4px 0 var(--chrome);
+}
+.game-subtitle {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+}
+
+.alex-portrait {
+  margin: 10px auto;
+}
+
+.content-note {
+  background: var(--bg2);
+  border: 2px solid var(--chrome);
+  border-left: 4px solid var(--secondary);
+  padding: 14px 16px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  max-width: 480px;
+  line-height: 1.6;
+  text-align: left;
+}
+.content-note strong { color: var(--text); display: block; margin-bottom: 6px; }
+
+.lang-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.attribution {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  margin-top: 10px;
+}
+
+/* ===========================
+   INTRO SCREEN
+   =========================== */
+#screen-intro {
+  gap: 16px;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.intro-card {
+  background: var(--bg2);
+  border: 3px solid var(--chrome);
+  padding: 20px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.intro-text h2 {
+  color: var(--primary);
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.intro-text p {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+.intro-text p strong { color: var(--text); }
+
+.stat-intro {
+  background: var(--bg3);
+  border: 2px solid var(--chrome);
+  padding: 14px;
+  font-size: 0.8rem;
+}
+.stat-intro h3 {
+  color: var(--primary);
+  margin-bottom: 10px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.stat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.stat-row .stat-icon { font-size: 1rem; width: 20px; }
+.stat-row .stat-name { width: 80px; color: var(--text); font-size: 0.8rem; }
+.stat-row .stat-desc { color: var(--text-dim); font-size: 0.75rem; flex: 1; }
+
+/* ===========================
+   ENVIRONMENT SCENES
+   =========================== */
+.scene-env {
+  height: 140px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 12px;
+  border: 3px solid var(--chrome);
+}
+
+/* Pharmacy environment */
+.env-pharmacy {
+  background: linear-gradient(180deg, #c8e6c9 0%, #e8f5e9 60%, #ffffff 60%, #ffffff 100%);
+}
+.env-pharmacy::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0; height: 60px;
+  background: #ffffff;
+  border-top: 4px solid var(--chrome);
+}
+.pharmacy-shelves {
+  position: absolute;
+  top: 10px; left: 20px; right: 20px;
+  display: flex;
+  gap: 6px;
+}
+.shelf-box {
+  width: 20px; height: 24px;
+  border: 2px solid var(--chrome);
+  flex-shrink: 0;
+}
+
+/* School environment */
+.env-school {
+  background: linear-gradient(180deg, #bbdefb 0%, #e3f2fd 100%);
+}
+.env-school::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0; height: 50px;
+  background: #c8b89a;
+  border-top: 4px solid var(--chrome);
+}
+
+/* Cafe environment */
+.env-cafe {
+  background: linear-gradient(180deg, #fff8e1 0%, #ffecb3 100%);
+}
+.env-cafe::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0; height: 55px;
+  background: #795548;
+  border-top: 4px solid var(--chrome);
+}
+
+/* Bedroom environment */
+.env-bedroom {
+  background: linear-gradient(180deg, #1a237e 0%, #283593 100%);
+}
+.env-bedroom::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0; height: 45px;
+  background: #3e2723;
+  border-top: 4px solid var(--chrome);
+}
+
+/* Evening/warm bedroom */
+.env-evening {
+  background: linear-gradient(180deg, #1a1a2e 0%, #2d1b00 100%);
+}
+.env-evening::after {
+  content: '🌙';
+  position: absolute;
+  top: 15px; right: 30px;
+  font-size: 1.5rem;
+}
+
+.time-badge {
+  position: absolute;
+  top: 8px; left: 8px;
+  background: rgba(0,0,0,0.6);
+  color: var(--primary);
+  font-size: 0.7rem;
+  padding: 4px 8px;
+  letter-spacing: 1px;
+  border: 1px solid var(--primary);
+}
+
+/* ===========================
+   DIALOGUE SYSTEM
+   =========================== */
+.dialogue-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dialogue-box {
+  background: var(--bg2);
+  border: 3px solid var(--primary);
+  padding: 14px 16px;
+  position: relative;
+  border-radius: var(--radius);
+}
+.dialogue-box::before {
+  content: '';
+  position: absolute;
+  top: -8px; left: 20px;
+  width: 12px; height: 8px;
+  background: var(--primary);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+.dialogue-box.npc-box { border-color: var(--secondary); }
+.dialogue-box.npc-box::before { background: var(--secondary); }
+
+.speaker-name {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+.npc-box .speaker-name { color: var(--secondary); }
+
+.dialogue-text {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.narration {
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  font-style: italic;
+  line-height: 1.6;
+  padding: 8px 12px;
+  border-left: 3px solid var(--chrome);
+  background: var(--bg3);
+  margin-bottom: 4px;
+}
+
+/* Timer */
+#dialogue-timer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+#timer-bar-wrap {
+  flex: 1;
+  height: 6px;
+  background: var(--chrome);
+}
+#timer-bar { height: 100%; background: var(--primary); transition: width 0.1s linear; }
+
+/* ===========================
+   CONSEQUENCE / FEEDBACK
+   =========================== */
+.consequence-box {
+  background: var(--bg3);
+  border: 2px solid var(--chrome);
+  border-left: 4px solid var(--primary);
+  padding: 12px 14px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.consequence-box strong { color: var(--text); display: block; margin-bottom: 4px; }
+
+.stat-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  padding: 3px 8px;
+  margin: 2px;
+  border-radius: 2px;
+}
+.stat-change.up { background: rgba(82,183,136,0.2); color: var(--success); }
+.stat-change.down { background: rgba(231,111,81,0.2); color: var(--danger); }
+
+/* ===========================
+   REFLECTION SCREEN
+   =========================== */
+#screen-reflection {
+  gap: 16px;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.reflection-header {
+  text-align: center;
+}
+.reflection-header h2 {
+  color: var(--primary);
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+.reflection-header .chapter-label {
+  color: var(--text-dim);
+  font-size: 0.75rem;
+}
+
+.edu-box {
+  background: var(--bg2);
+  border: 2px solid var(--secondary);
+  padding: 14px 16px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.edu-box h3 {
+  color: var(--secondary);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+.edu-box p { color: var(--text); }
+
+.reflection-q {
+  background: var(--bg3);
+  border: 2px solid var(--primary);
+  border-left: 4px solid var(--primary);
+  padding: 14px 16px;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  font-style: italic;
+  color: var(--text);
+}
+.reflection-q::before {
+  content: 'Reflect:';
+  display: block;
+  font-style: normal;
+  font-size: 0.7rem;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.cta-box {
+  background: var(--bg2);
+  border: 2px solid var(--chrome);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cta-box p { font-size: 0.82rem; color: var(--text-dim); line-height: 1.5; }
+.cta-box a {
+  color: var(--primary);
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+
+.reflection-nav {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+/* ===========================
+   CHAPTER 2: SCHOOL
+   =========================== */
+.timetable {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.period-row {
+  background: var(--bg2);
+  border: 2px solid var(--chrome);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color 0.1s;
+}
+.period-row:hover { border-color: var(--primary); }
+.period-row.done { opacity: 0.5; cursor: default; }
+.period-row.done:hover { border-color: var(--chrome); }
+.period-row.selected { border-color: var(--primary); background: var(--bg3); }
+.period-row .period-time { color: var(--text-dim); font-size: 0.75rem; min-width: 55px; }
+.period-row .period-label { flex: 1; font-size: 0.85rem; }
+.period-row .period-pts { color: var(--primary); font-size: 0.75rem; }
+
+.ap-counter {
+  background: var(--bg3);
+  border: 2px solid var(--chrome);
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ap-pips { display: flex; gap: 4px; }
+.ap-pip { width: 12px; height: 12px; background: var(--primary); }
+.ap-pip.used { background: var(--chrome); }
+
+/* ===========================
+   CHAPTER 4: BUDGET
+   =========================== */
+.budget-header {
+  background: var(--bg2);
+  border: 3px solid var(--chrome);
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.budget-amount {
+  font-size: 1.5rem;
+  color: var(--primary);
+  font-weight: bold;
+}
+.budget-label { font-size: 0.75rem; color: var(--text-dim); }
+
+.budget-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.budget-item {
+  background: var(--bg2);
+  border: 2px solid var(--chrome);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.budget-item.essential { border-left: 4px solid var(--danger); }
+.budget-item.spent { border-color: var(--success); opacity: 0.7; }
+.budget-item.skipped { border-color: var(--chrome); opacity: 0.5; }
+.budget-item .item-label { flex: 1; font-size: 0.85rem; }
+.budget-item .item-cost { color: var(--danger); font-weight: bold; font-size: 0.9rem; min-width: 40px; text-align: right; }
+.budget-item .essential-tag {
+  font-size: 0.65rem;
+  background: var(--danger);
+  color: white;
+  padding: 2px 6px;
+  text-transform: uppercase;
+}
+.item-tooltip {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-top: 4px;
+  display: none;
+  line-height: 1.4;
+}
+.budget-item:focus .item-tooltip,
+.budget-item:hover .item-tooltip { display: block; }
+
+/* ===========================
+   CHAPTER 5: MESSAGING
+   =========================== */
+.message-thread {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 8px 4px;
+}
+
+.msg-bubble {
+  max-width: 75%;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  animation: msg-pop 0.2s ease;
+}
+.msg-bubble.from-other {
+  background: var(--bg2);
+  border: 2px solid var(--chrome);
+  align-self: flex-start;
+  border-radius: 2px 12px 12px 2px;
+}
+.msg-bubble.from-alex {
+  background: var(--secondary);
+  color: var(--bg);
+  align-self: flex-end;
+  border-radius: 12px 2px 2px 12px;
+}
+.msg-name { font-size: 0.65rem; color: var(--text-dim); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+.msg-time { font-size: 0.65rem; color: var(--text-dim); text-align: right; margin-top: 4px; }
+
+@keyframes msg-pop {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===========================
+   CLOSING / END SCREENS
+   =========================== */
+.closing-section {
+  background: var(--bg2);
+  border: 2px solid var(--chrome);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.closing-section h3 {
+  color: var(--primary);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+.closing-section ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.closing-section li {
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+  padding-left: 16px;
+  position: relative;
+}
+.closing-section li::before { content: '▸'; position: absolute; left: 0; color: var(--primary); }
+
+.audience-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.audience-btn {
+  background: var(--bg3);
+  color: var(--text);
+  border: 2px solid var(--chrome);
+  padding: 12px 14px;
+  font-family: var(--font);
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.82rem;
+  transition: border-color 0.1s;
+}
+.audience-btn:hover, .audience-btn:focus {
+  border-color: var(--primary);
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.audience-btn.selected { border-color: var(--primary); background: var(--bg2); }
+
+#audience-reflection {
+  background: var(--bg2);
+  border: 2px solid var(--primary);
+  border-left: 4px solid var(--primary);
+  padding: 14px 16px;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text);
+  display: none;
+  margin-bottom: 12px;
+}
+#audience-reflection.visible { display: block; }
+
+.resource-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.resource-link {
+  display: block;
+  background: var(--bg3);
+  border: 2px solid var(--chrome);
+  padding: 12px 14px;
+  color: var(--primary);
+  text-decoration: none;
+  font-size: 0.82rem;
+  transition: border-color 0.1s;
+}
+.resource-link:hover, .resource-link:focus {
+  border-color: var(--primary);
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.final-message {
+  background: var(--bg2);
+  border: 3px solid var(--primary);
+  padding: 20px;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text);
+  font-style: italic;
+  box-shadow: 6px 6px 0 var(--chrome);
+  margin: 16px 0;
+}
+
+.disclaimer {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+  border-top: 1px solid var(--chrome);
+  padding-top: 12px;
+  margin-top: 8px;
+}
+
+/* ===========================
+   PAUSE OVERLAY
+   =========================== */
+#pause-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+  padding: 20px;
+}
+#pause-overlay.visible { display: flex; }
+#pause-overlay h2 { color: var(--primary); font-size: 1.2rem; letter-spacing: 2px; text-transform: uppercase; }
+.pause-settings { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+/* ===========================
+   ALEX SVG CHARACTER
+   =========================== */
+.alex-sprite { display: block; }
+
+/* ===========================
+   RESPONSIVE
+   =========================== */
+@media (max-width: 480px) {
+  .btn { padding: 10px 14px; font-size: 0.8rem; }
+  .game-logo { font-size: 1.3rem; }
+  #hud-stats { gap: 4px; }
+  .stat-bar { width: 44px; }
+  .stat-block { min-width: 48px; }
+  #hud-title { font-size: 0.65rem; }
+}
+
+/* ===========================
+   REDUCED MOTION
+   =========================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ===========================
+   TEXT SIZE MODES
+   =========================== */
+body.text-large { font-size: 17px; }
+
+/* ===========================
+   UTILITY
+   =========================== */
+.section-heading {
+  color: var(--primary);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--chrome);
+}
+.flex-col { display: flex; flex-direction: column; gap: 12px; }
+.text-center { text-align: center; }
+.mt-auto { margin-top: auto; }
+.mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<a href="#game-root" class="skip-link">Skip to content</a>
+
+<!-- HUD: always visible during gameplay -->
+<header id="hud" role="banner" aria-label="Game status">
+  <div id="chapter-dots" role="list" aria-label="Chapter progress"></div>
+  <div id="hud-title" aria-live="polite"></div>
+  <div id="hud-stats" role="group" aria-label="Alex's status">
+    <div class="stat-block stat-energy">
+      <div class="stat-label">🔋 <span data-t="energy">Energy</span></div>
+      <div class="stat-bar" role="progressbar" aria-label="Energy" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100">
+        <div class="stat-bar-fill" id="bar-energy" style="width:75%"></div>
+      </div>
+    </div>
+    <div class="stat-block stat-pressure">
+      <div class="stat-label">⚡ <span data-t="pressure">Pressure</span></div>
+      <div class="stat-bar" role="progressbar" aria-label="Pressure" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100">
+        <div class="stat-bar-fill" id="bar-pressure" style="width:25%"></div>
+      </div>
+    </div>
+    <div class="stat-block stat-support">
+      <div class="stat-label">💙 <span data-t="support">Support</span></div>
+      <div class="stat-bar" role="progressbar" aria-label="Support" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100">
+        <div class="stat-bar-fill" id="bar-support" style="width:50%"></div>
+      </div>
+    </div>
+  </div>
+  <div id="hud-btns">
+    <button class="btn btn-sm btn-secondary" id="lang-btn" onclick="toggleLang()" aria-label="Switch language">Cymraeg</button>
+    <button class="btn btn-sm btn-secondary" id="pause-btn" onclick="togglePause()" aria-label="Pause game">❚❚</button>
+  </div>
+</header>
+
+<main id="game-root" tabindex="-1">
+
+  <!-- TITLE SCREEN -->
+  <div class="screen active" id="screen-title" role="main" aria-label="Title screen">
+    <div class="game-logo" data-t="gameTitle">A Day in Alex's Life</div>
+    <div class="game-subtitle" data-t="gameSubtitle">An interactive experience about young carers in Wales</div>
+
+    <!-- Alex SVG -->
+    <div class="alex-portrait">
+      <svg width="80" height="120" viewBox="0 0 80 120" class="alex-sprite" aria-label="Alex, the main character" role="img">
+        <!-- Body -->
+        <rect x="22" y="60" width="36" height="45" fill="#2a9d8f"/>
+        <!-- School bag strap -->
+        <rect x="58" y="62" width="6" height="30" fill="#1a6b63"/>
+        <!-- Arms -->
+        <rect x="12" y="62" width="10" height="28" fill="#c68642"/>
+        <rect x="58" y="62" width="10" height="28" fill="#c68642"/>
+        <!-- Hands -->
+        <rect x="12" y="90" width="10" height="8" fill="#c68642"/>
+        <rect x="58" y="90" width="10" height="8" fill="#c68642"/>
+        <!-- Legs -->
+        <rect x="24" y="104" width="12" height="16" fill="#264653"/>
+        <rect x="44" y="104" width="12" height="16" fill="#264653"/>
+        <!-- Feet -->
+        <rect x="22" y="118" width="14" height="4" fill="#0f0e17"/>
+        <rect x="44" y="118" width="14" height="4" fill="#0f0e17"/>
+        <!-- Head -->
+        <rect x="22" y="22" width="36" height="38" fill="#c68642"/>
+        <!-- Hair -->
+        <rect x="20" y="18" width="40" height="12" fill="#3d2b1f"/>
+        <rect x="18" y="24" width="6" height="16" fill="#3d2b1f"/>
+        <!-- Eyes - neutral -->
+        <rect class="alex-eyes" x="28" y="34" width="6" height="6" fill="#0f0e17"/>
+        <rect class="alex-eyes" x="46" y="34" width="6" height="6" fill="#0f0e17"/>
+        <!-- Eye shine -->
+        <rect x="29" y="35" width="2" height="2" fill="white"/>
+        <rect x="47" y="35" width="2" height="2" fill="white"/>
+        <!-- Mouth - small smile -->
+        <rect class="alex-mouth" x="32" y="46" width="16" height="3" fill="#8b4513"/>
+        <rect class="alex-mouth" x="30" y="43" width="4" height="4" fill="#8b4513"/>
+        <rect class="alex-mouth" x="46" y="43" width="4" height="4" fill="#8b4513"/>
+        <!-- Headphones -->
+        <rect x="16" y="26" width="6" height="10" fill="#f4a261" rx="2"/>
+        <rect x="58" y="26" width="6" height="10" fill="#f4a261" rx="2"/>
+        <rect x="20" y="22" width="40" height="6" fill="#f4a261"/>
+        <!-- School bag -->
+        <rect x="58" y="68" width="16" height="20" fill="#795548"/>
+        <rect x="60" y="70" width="12" height="8" fill="#8d6e63"/>
+      </svg>
+    </div>
+
+    <div class="content-note" role="note">
+      <strong>Content note</strong>
+      <span data-t="contentNote">This game explores the everyday experiences of young carers. It includes themes of family responsibility, financial pressure and social challenges. Nothing graphic or distressing. You can pause or stop at any time.</span>
+    </div>
+
+    <div class="lang-row">
+      <button class="btn" id="start-btn" onclick="startGame()">
+        <span data-t="startBtn">Start</span>
+      </button>
+      <button class="btn btn-secondary" onclick="toggleLang()" id="title-lang-btn">Cymraeg</button>
+    </div>
+
+    <div class="attribution">
+      A Carers Trust and ProMo Cymru production.<br>
+      <span style="font-size:0.65rem;color:var(--text-dim)">This is an educational resource. Alex's story is fictional and does not represent every young carer's experience. It does not replace professional advice or support.</span>
+    </div>
+  </div>
+
+  <!-- INTRO SCREEN -->
+  <div class="screen" id="screen-intro">
+    <h1 class="section-heading">Meet Alex</h1>
+    <div class="intro-card">
+      <svg width="60" height="90" viewBox="0 0 80 120" aria-hidden="true">
+        <rect x="22" y="60" width="36" height="45" fill="#2a9d8f"/>
+        <rect x="58" y="62" width="6" height="30" fill="#1a6b63"/>
+        <rect x="12" y="62" width="10" height="28" fill="#c68642"/>
+        <rect x="58" y="62" width="10" height="28" fill="#c68642"/>
+        <rect x="24" y="104" width="12" height="16" fill="#264653"/>
+        <rect x="44" y="104" width="12" height="16" fill="#264653"/>
+        <rect x="22" y="118" width="14" height="4" fill="#0f0e17"/>
+        <rect x="44" y="118" width="14" height="4" fill="#0f0e17"/>
+        <rect x="22" y="22" width="36" height="38" fill="#c68642"/>
+        <rect x="20" y="18" width="40" height="12" fill="#3d2b1f"/>
+        <rect x="18" y="24" width="6" height="16" fill="#3d2b1f"/>
+        <rect x="28" y="34" width="6" height="6" fill="#0f0e17"/>
+        <rect x="46" y="34" width="6" height="6" fill="#0f0e17"/>
+        <rect x="29" y="35" width="2" height="2" fill="white"/>
+        <rect x="47" y="35" width="2" height="2" fill="white"/>
+        <rect x="32" y="46" width="16" height="3" fill="#8b4513"/>
+        <rect x="16" y="26" width="6" height="10" fill="#f4a261" rx="2"/>
+        <rect x="58" y="26" width="6" height="10" fill="#f4a261" rx="2"/>
+        <rect x="20" y="22" width="40" height="6" fill="#f4a261"/>
+        <rect x="58" y="68" width="16" height="20" fill="#795548"/>
+      </svg>
+      <div class="intro-text">
+        <h2>Alex, 16 — Cardiff</h2>
+        <p>Alex is studying art at sixth form and <strong>loves it</strong>. Huge Manic Street Preachers fan. Cardiff City supporter (through the highs and the lows). Saving up for a gig ticket.</p>
+        <p>Alex is also a <strong>young carer</strong>. They look after their mum, who has a chronic health condition. This isn't all Alex is — not even close — but it shapes their day.</p>
+        <p>Today is Tuesday. It's already 7:30am and the day is starting at a sprint.</p>
+      </div>
+    </div>
+
+    <div class="stat-intro">
+      <h3>Three things to watch</h3>
+      <div class="stat-row">
+        <span class="stat-icon">🔋</span>
+        <span class="stat-name">Energy</span>
+        <span class="stat-desc">How much Alex has left in the tank. Difficult days drain it. Rest and positive moments restore it.</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-icon">⚡</span>
+        <span class="stat-name">Pressure</span>
+        <span class="stat-desc">The weight of competing demands. Barriers and delays increase it. Understanding and support reduce it.</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-icon">💙</span>
+        <span class="stat-name">Support</span>
+        <span class="stat-desc">How supported Alex feels. Genuine recognition and flexibility increase it. Indifference or ignorance reduce it.</span>
+      </div>
+      <p style="font-size:0.75rem;color:var(--text-dim);margin-top:10px;">These aren't a test of how well you manage. They show the effect of the world around Alex.</p>
+    </div>
+
+    <button class="btn" onclick="startChapter(1)">Begin the day →</button>
+  </div>
+
+  <!-- CHAPTER 1: PHARMACY -->
+  <div class="screen" id="screen-ch1">
+    <h1 class="section-heading">Chapter 1: The Pharmacy</h1>
+    <div class="scene-env env-pharmacy">
+      <div class="time-badge">7:45am · Tuesday</div>
+      <!-- Pharmacy shelf decorations -->
+      <div class="pharmacy-shelves">
+        <div class="shelf-box" style="background:#ef9a9a"></div>
+        <div class="shelf-box" style="background:#a5d6a7"></div>
+        <div class="shelf-box" style="background:#90caf9"></div>
+        <div class="shelf-box" style="background:#fff176"></div>
+        <div class="shelf-box" style="background:#ef9a9a"></div>
+        <div class="shelf-box" style="background:#ce93d8"></div>
+        <div class="shelf-box" style="background:#a5d6a7"></div>
+        <div class="shelf-box" style="background:#90caf9"></div>
+        <div class="shelf-box" style="background:#ef9a9a"></div>
+        <div class="shelf-box" style="background:#fff176"></div>
+      </div>
+    </div>
+
+    <div id="ch1-timer-row" style="display:none" aria-label="Time remaining">
+      <div id="dialogue-timer">
+        <span style="color:var(--text-dim);font-size:0.72rem;">⏱ School starts soon</span>
+        <div id="timer-bar-wrap"><div id="timer-bar" style="width:100%"></div></div>
+        <button class="btn btn-sm btn-dim" onclick="skipTimer()" style="font-size:0.65rem;padding:4px 8px;">Skip timer</button>
+      </div>
+    </div>
+
+    <div class="dialogue-wrap" id="ch1-dialogue"></div>
+  </div>
+
+  <!-- CHAPTER 2: SCHOOL -->
+  <div class="screen" id="screen-ch2">
+    <h1 class="section-heading">Chapter 2: School</h1>
+    <div class="scene-env env-school">
+      <div class="time-badge">8:40am · Tuesday</div>
+      <div style="position:absolute;bottom:52px;left:30px;width:40px;height:60px;background:#90a4ae;border:3px solid var(--chrome)"></div>
+      <div style="position:absolute;bottom:52px;left:80px;width:40px;height:60px;background:#90a4ae;border:3px solid var(--chrome)"></div>
+      <div style="position:absolute;bottom:52px;right:30px;width:50px;height:35px;background:#78909c;border:3px solid var(--chrome);display:flex;align-items:center;justify-content:center;font-size:0.6rem;color:white">NOTICES</div>
+    </div>
+    <div id="ch2-content"></div>
+  </div>
+
+  <!-- CHAPTER 3: WORK -->
+  <div class="screen" id="screen-ch3">
+    <h1 class="section-heading">Chapter 3: Work</h1>
+    <div class="scene-env env-cafe">
+      <div class="time-badge">3:30pm · Tuesday</div>
+      <div style="position:absolute;top:10px;right:20px;background:#5d4037;color:white;padding:8px 12px;font-size:0.6rem;line-height:1.4;border:2px solid var(--chrome)">
+        ☕ MENU<br>FLAT WHITE £3<br>AMERICANO £2.50
+      </div>
+    </div>
+    <div class="dialogue-wrap" id="ch3-dialogue"></div>
+  </div>
+
+  <!-- CHAPTER 4: MONEY -->
+  <div class="screen" id="screen-ch4">
+    <h1 class="section-heading">Chapter 4: Money</h1>
+    <div class="scene-env env-bedroom">
+      <div class="time-badge">5:45pm · Tuesday</div>
+      <div style="position:absolute;top:10px;left:16px;background:#1a237e;border:2px solid var(--primary);padding:6px 10px;font-size:0.65rem;color:var(--primary)">
+        🎸 MANICS<br>PRINCIPALITY<br>2027 TOUR
+      </div>
+      <div style="position:absolute;top:10px;right:16px;background:#0f0e17;border:2px solid var(--secondary);padding:6px 10px;font-size:0.65rem;color:var(--secondary)">
+        📱 BALANCE<br><strong style="font-size:1rem;color:var(--primary)">£38.00</strong>
+      </div>
+    </div>
+    <div id="ch4-content"></div>
+  </div>
+
+  <!-- CHAPTER 5: SOCIAL -->
+  <div class="screen" id="screen-ch5">
+    <h1 class="section-heading">Chapter 5: Social Life</h1>
+    <div class="scene-env env-evening">
+      <div class="time-badge">7:30pm · Tuesday</div>
+      <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:0.65rem;color:var(--text-dim)">📱 New message from Jamie</div>
+    </div>
+    <div class="message-thread" id="ch5-messages" role="log" aria-label="Message thread" aria-live="polite"></div>
+    <div id="ch5-choices"></div>
+  </div>
+
+  <!-- SHARED REFLECTION SCREEN -->
+  <div class="screen" id="screen-reflection" aria-label="Reflection">
+    <div class="reflection-header">
+      <h2 id="reflect-chapter-label"></h2>
+      <div class="chapter-label" id="reflect-chapter-sub"></div>
+    </div>
+    <div id="reflect-consequence" class="consequence-box" style="display:none"></div>
+    <div class="edu-box">
+      <h3>What's happening here</h3>
+      <p id="reflect-edu"></p>
+    </div>
+    <div class="reflection-q" id="reflect-q"></div>
+    <div class="cta-box">
+      <p id="reflect-cta-text"></p>
+      <a id="reflect-cta-link" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">Find out more ↗</a>
+    </div>
+    <div class="reflection-nav" id="reflect-nav"></div>
+  </div>
+
+  <!-- CLOSING: PHARMACY RETURN -->
+  <div class="screen" id="screen-closing" aria-label="Closing sequence">
+    <div class="section-heading">Later that week</div>
+    <div class="scene-env env-pharmacy" style="background:linear-gradient(180deg,#b2dfdb 0%,#e0f2f1 60%,#ffffff 60%)">
+      <div class="time-badge">Thursday · 8:00am</div>
+    </div>
+    <div class="narration">Same pharmacy. This time, something has changed.</div>
+    <div class="dialogue-box npc-box">
+      <div class="speaker-name">Pharmacy assistant</div>
+      <div class="dialogue-text">"Good morning! Prescription collection?"</div>
+    </div>
+    <div class="dialogue-box npc-box">
+      <div class="speaker-name">Pharmacy assistant</div>
+      <div class="dialogue-text">"I can see you're a registered young carer — we have a note on the system now. I'll get that ready straight away. Would you like a bag?"</div>
+    </div>
+    <div class="narration">Three minutes. You're out before 8:05, with time to spare before the bus.</div>
+    <div class="consequence-box">
+      <strong>This is what it looks like when a service understands.</strong>
+      Alex didn't have to explain, justify or fight. It just worked. The difference wasn't Alex — it was the system around them.
+    </div>
+    <button class="btn mt-16" onclick="showEnd()">See what can change →</button>
+  </div>
+
+  <!-- END SCREEN -->
+  <div class="screen" id="screen-end" aria-label="End of game — reflection and resources">
+    <div class="final-message">
+      "Young carers shouldn't have to fight to be understood. A little awareness, flexibility and support can make a significant difference."
+    </div>
+
+    <div class="closing-section">
+      <h3>What you've experienced</h3>
+      <ul>
+        <li>Alex collected a prescription before school and faced unnecessary barriers because young carer status wasn't recognised.</li>
+        <li>At school, Alex juggled competing demands and tried to keep up despite being exhausted.</li>
+        <li>At work, Alex needed flexibility to deal with an unexpected situation at home.</li>
+        <li>Financial pressures forced difficult choices about what Alex could and couldn't afford.</li>
+        <li>Alex navigated friendships while managing caring responsibilities — sometimes having to choose between the two.</li>
+      </ul>
+    </div>
+
+    <div class="closing-section">
+      <h3>What can change</h3>
+      <ul>
+        <li>Services like pharmacies can train staff to recognise and accept Young Carer Cards.</li>
+        <li>Schools can identify young carers early and put pastoral support and deadline flexibility in place.</li>
+        <li>Employers can establish clear, compassionate policies for employees with caring responsibilities.</li>
+        <li>Financial support and bursaries can help young carers access activities, social experiences and breaks.</li>
+        <li>Friends, communities and organisations can raise awareness so young carers feel less alone.</li>
+      </ul>
+    </div>
+
+    <div class="section-heading" style="margin-top:16px">Which of these is closest to you?</div>
+    <div class="audience-grid" id="audience-grid"></div>
+    <div id="audience-reflection" aria-live="polite"></div>
+
+    <div class="closing-section">
+      <h3>Where to find help</h3>
+      <div class="resource-grid" id="resource-grid"></div>
+    </div>
+
+    <div class="disclaimer">
+      This is an educational resource produced by Carers Trust and ProMo Cymru. It does not replace professional advice or support. Alex's story is fictional and does not represent every young carer's experience. Resource links marked [VERIFY URL] must be updated with verified Carers Trust URLs before publication.
+    </div>
+
+    <div class="flex-col mt-16">
+      <button class="btn" onclick="restartGame()">Play again from the beginning</button>
+      <button class="btn btn-secondary" onclick="goToMenu()">Back to menu</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- PAUSE OVERLAY -->
+<div id="pause-overlay" role="dialog" aria-modal="true" aria-label="Game paused">
+  <h2>Game paused</h2>
+  <div class="pause-settings">
+    <div class="toggle-row">
+      <label for="toggle-timer">Disable timed interactions</label>
+      <input type="checkbox" id="toggle-timer" onchange="toggleTimerSetting(this.checked)">
+    </div>
+    <div class="toggle-row">
+      <label for="toggle-motion">Reduce motion</label>
+      <input type="checkbox" id="toggle-motion" onchange="toggleMotion(this.checked)">
+    </div>
+    <div class="toggle-row">
+      <label for="toggle-textsize">Larger text</label>
+      <input type="checkbox" id="toggle-textsize" onchange="toggleTextSize(this.checked)">
+    </div>
+  </div>
+  <button class="btn" onclick="togglePause()">Resume</button>
+  <button class="btn btn-secondary" onclick="goToMenu()">Back to menu</button>
+</div>
+
+<div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+/* =====================================================
+   CONFIGURATION — Edit this section to update content
+   ===================================================== */
+const CONFIG = {
+  character: {
+    name: "Alex",
+    age: 16,
+    location: "Cardiff",
+    caresFor: "their mum, who has a chronic health condition",
+    interests: "music (huge Manic Street Preachers fan), Cardiff City FC, art and design",
+    ambition: "to study at art college",
+    savingFor: "a ticket to see the Manics at the Principality Stadium",
+    friends: { jamie: "Jamie", priya: "Priya" }
+  },
+
+  /* External resource links — UPDATE THESE before publishing */
+  resources: {
+    carerstrust: "https://carers.org [VERIFY URL]",
+    youngCarersWales: "https://www.carers.org/how-we-can-help/young-carers [VERIFY URL]",
+    youngCarerCard: "https://www.carers.org/young-carer-card [VERIFY URL]",
+    employerSupport: "https://carers.org/employers [VERIFY URL]",
+    financialSupport: "https://carers.org/financial-support [VERIFY URL]",
+    awareness: "https://carers.org/get-involved [VERIFY URL]"
+  },
+
+  /* All player-facing text — English and Welsh */
+  content: {
+    en: {
+      gameTitle: "A Day in Alex's Life",
+      gameSubtitle: "An interactive experience about young carers in Wales",
+      contentNote: "This game explores the everyday experiences of young carers. It includes themes of family responsibility, financial pressure and social challenges. Nothing graphic or distressing. You can pause at any time.",
+      startBtn: "Start",
+      langBtn: "Cymraeg",
+      energy: "Energy",
+      pressure: "Pressure",
+      support: "Support",
+
+      /* Audience reflections */
+      audiences: [
+        {
+          id: "teacher",
+          label: "I'm a teacher or school staff member",
+          text: "Consider: does your school have a process for identifying young carers? Do staff know the signs? A named pastoral contact and flexible approach to deadlines can make a significant difference to a young carer's education and wellbeing."
+        },
+        {
+          id: "employer",
+          label: "I'm an employer or manager",
+          text: "Consider: does your organisation have a carers policy? Do managers know how to support employees with caring responsibilities? Flexible working, understanding and practical adjustments can help young carers stay in employment."
+        },
+        {
+          id: "health",
+          label: "I work in health or social care",
+          text: "Consider: do the services you work in recognise young carers? Do staff know what a Young Carer Card is? Simple adjustments to policies and processes can remove significant barriers for young people managing a family member's health."
+        },
+        {
+          id: "public",
+          label: "I'm a member of the public",
+          text: "Young carers are often invisible. They may be the teenager who always looks tired, who can't stay late, who sometimes misses school. Greater awareness — from neighbours, community groups and social networks — helps young carers feel seen and supported."
+        },
+        {
+          id: "unsure",
+          label: "I'm not sure / general",
+          text: "Everyone has a role to play. Whether at work, in your community or in your personal relationships, recognising and understanding young carers' experiences helps create a more supportive world for them."
+        }
+      ],
+
+      /* Resource links */
+      resourceLinks: [
+        { label: "Carers Trust — Support for Young Carers", key: "youngCarersWales" },
+        { label: "Young Carer Card — What it is and how to get one", key: "youngCarerCard" },
+        { label: "Carers Trust — For Employers", key: "employerSupport" },
+        { label: "Financial Support for Young Carers", key: "financialSupport" },
+        { label: "Young Carers Awareness — Get Involved", key: "awareness" }
+      ]
+    },
+
+    cy: {
+      gameTitle: "Diwrnod yn Bywyd Alex",
+      gameSubtitle: "[CYMRAEG: An interactive experience about young carers in Wales — awaiting translation]",
+      contentNote: "[CYMRAEG: Content note — awaiting professional translation. Please do not publish Welsh content without review by an approved Welsh language translator.]",
+      startBtn: "Dechrau",
+      langBtn: "English",
+      energy: "[CY: Energy]",
+      pressure: "[CY: Pressure]",
+      support: "[CY: Support]",
+
+      audiences: [
+        { id: "teacher", label: "[CY: I'm a teacher or school staff member]", text: "[CYMRAEG: Teacher reflection — awaiting translation]" },
+        { id: "employer", label: "[CY: I'm an employer or manager]", text: "[CYMRAEG: Employer reflection — awaiting translation]" },
+        { id: "health", label: "[CY: I work in health or social care]", text: "[CYMRAEG: Health worker reflection — awaiting translation]" },
+        { id: "public", label: "[CY: I'm a member of the public]", text: "[CYMRAEG: Public reflection — awaiting translation]" },
+        { id: "unsure", label: "[CY: I'm not sure / general]", text: "[CYMRAEG: General reflection — awaiting translation]" }
+      ],
+
+      resourceLinks: [
+        { label: "[CY: Carers Trust — Support for Young Carers]", key: "youngCarersWales" },
+        { label: "[CY: Young Carer Card]", key: "youngCarerCard" },
+        { label: "[CY: Carers Trust — For Employers]", key: "employerSupport" },
+        { label: "[CY: Financial Support for Young Carers]", key: "financialSupport" },
+        { label: "[CY: Young Carers Awareness]", key: "awareness" }
+      ]
+    }
+  },
+
+  /* Chapter 1 dialogue tree */
+  ch1: {
+    scenes: {
+      s1: {
+        narration: "You push open the pharmacy door. It's 7:45. School starts at 8:35 — you should have enough time. Just about.",
+        npc: "Can I help you?",
+        speaker: "Assistant",
+        choices: [
+          { text: "\"I'm here to collect a prescription for my mum.\"", next: "s2a" },
+          { text: "\"Prescription collection, please. The name is Williams.\"", next: "s2b" }
+        ]
+      },
+      s2a: {
+        narration: "The assistant checks the system.",
+        npc: "And you are...? We can't just give out prescriptions to anyone, I'm afraid.",
+        speaker: "Assistant",
+        choices: [
+          { text: "\"I'm her carer. I collect it every month.\"", next: "s3a", effect: { pressure: 5 } },
+          { text: "\"I have a Young Carer Card if that helps.\"", next: "s3b", effect: { pressure: -5, support: 10 } }
+        ]
+      },
+      s2b: {
+        narration: "The assistant pulls up the records.",
+        npc: "Date of birth?",
+        speaker: "Assistant",
+        choices: [
+          { text: "\"March 14th, 1978.\"", next: "s_smooth" },
+          { text: "\"One second — let me call home.\"", next: "s2b_call", effect: { pressure: 10, energy: -5 } }
+        ]
+      },
+      s2b_call: {
+        narration: "You step outside. Your phone battery is at 8%. Mum picks up, groggy.",
+        npc: "(Mum) \"March 14th, love. You alright?\"",
+        speaker: "Phone",
+        choices: [
+          { text: "Head back in with the date", next: "s_smooth" }
+        ]
+      },
+      s3a: {
+        npc: "We really need proof of authority. Do you have a letter from the GP?",
+        speaker: "Assistant",
+        choices: [
+          { text: "\"I've never needed one before. I'm a registered young carer.\"", next: "s4a", effect: { pressure: 10 } },
+          { text: "Show Young Carer Card", next: "s4b", effect: { support: 10 } }
+        ]
+      },
+      s3b: {
+        npc: "Oh — a Young Carer Card. I haven't seen one of these before, actually.",
+        speaker: "Assistant",
+        choices: [
+          { text: "\"It's from Carers Trust. It confirms I'm a registered young carer.\"", next: "s4c", effect: { support: 15 } }
+        ]
+      },
+      s4a: {
+        npc: "I understand, but our policy requires written authorisation. Can you get a letter from the GP?",
+        speaker: "Assistant",
+        choices: [
+          { text: "\"The surgery doesn't open until 8:30. I'll be late for school.\"", next: "s4d", effect: { pressure: 15, energy: -10 } },
+          { text: "Show Young Carer Card as a last attempt", next: "s4b" }
+        ]
+      },
+      s4b: {
+        narration: "The assistant takes a moment to read the card.",
+        npc: "Oh — right. This confirms you're a registered carer. I didn't realise these existed. Let me get that prescription for you.",
+        speaker: "Assistant",
+        choices: [
+          { text: "\"Thank you. I really appreciate it.\"", next: "s_ok", effect: { support: 10, pressure: -10 } }
+        ]
+      },
+      s4c: {
+        npc: "Right — I can see that. We haven't had formal guidance on these. I'll need to speak to the pharmacist. One moment.",
+        speaker: "Assistant",
+        choices: [
+          { text: "(Wait while the pharmacist is called)", next: "s4e" }
+        ]
+      },
+      s4d: {
+        narration: "The pharmacist overhears and comes over.",
+        npc: "(Pharmacist) \"It's fine — I can authorise this. We should accept Young Carer Cards. I'll talk to the team.\"",
+        speaker: "Pharmacist",
+        choices: [
+          { text: "\"Thank you so much.\"", next: "s_late", effect: { support: 20, pressure: -5 } }
+        ]
+      },
+      s4e: {
+        narration: "The pharmacist reviews the card.",
+        npc: "(Pharmacist) \"Yes, we can accept this — and we should. I'll brief all staff. Here's your prescription.\"",
+        speaker: "Pharmacist",
+        choices: [
+          { text: "\"Thank you. That means a lot.\"", next: "s_ok", effect: { support: 15 } }
+        ]
+      },
+      s_smooth: {
+        narration: "The assistant goes to the dispensary. Two minutes pass.",
+        npc: "Here you go. Have a good day.",
+        speaker: "Assistant",
+        choices: [
+          { text: "\"Cheers. See you next month.\"", next: "__end_smooth" }
+        ]
+      },
+      s_ok: { outcome: "ok", __end: true },
+      s_late: { outcome: "late", __end: true },
+      __end_smooth: { outcome: "smooth", __end: true }
+    },
+    outcomes: {
+      smooth: {
+        title: "Pharmacy — Chapter Complete",
+        consequence: "You're out by 7:52. Enough time to get to school without rushing. Not every visit is this straightforward.",
+        edu: "Many young carers collect prescriptions, attend appointments and manage medication for the people they care for — sometimes from a young age. When services recognise and support young carers, it makes a real difference.",
+        reflection: "Would the pharmacy you use recognise a young carer collecting medication on behalf of someone? Do staff know what a Young Carer Card is?",
+        cta: "Carers Trust supports young carers across Wales. Find out how services can better support young carers.",
+        ctaKey: "youngCarerCard"
+      },
+      ok: {
+        title: "Pharmacy — Chapter Complete",
+        consequence: "It's 8:05 by the time you leave. The prescription was collected, but it took longer than it should have. You're rushing now.",
+        edu: "Young Carer Cards exist to help young carers access services more easily — but they only work when services accept and recognise them. Inconsistent policies create unnecessary barriers.",
+        reflection: "Would the pharmacy you use recognise a Young Carer Card? Do staff understand why a young person might be collecting medication on behalf of someone?",
+        cta: "Carers Trust supports young carers across Wales. Find out how pharmacies and services can do more.",
+        ctaKey: "youngCarerCard"
+      },
+      late: {
+        title: "Pharmacy — Chapter Complete",
+        consequence: "It's 8:15. You're definitely going to be late. You text the school quickly, then run for the bus.",
+        edu: "Without consistent recognition of Young Carer Cards, young carers face repeated barriers. The responsibility lies with services to have clear, inclusive policies — not with young people to fight for recognition every time.",
+        reflection: "What would it take for services in your area to consistently recognise and support young carers?",
+        cta: "Find out how pharmacies and health services can better support young carers.",
+        ctaKey: "youngCarerCard"
+      }
+    }
+  },
+
+  /* Chapter 2 task data */
+  ch2: {
+    intro: "Alex makes it to school — just. The day is already against them before it's really started.",
+    maxActions: 3,
+    tasks: [
+      { id: "essay", time: "9:00", period: "English", label: "Work on the English essay (due Friday)", energy: -10, pressure: 5, support: 0, points: 3 },
+      { id: "callhome", time: "10:30", period: "Break", label: "Call home to check on Mum", energy: -5, pressure: -15, support: 10, points: 0 },
+      { id: "art", time: "10:50", period: "Art", label: "Art portfolio — your favourite class", energy: 10, pressure: -10, support: 0, points: 4, note: "Alex's face lights up a little." },
+      { id: "teacher", time: "12:30", period: "Lunch", label: "See Mr Davies about the missed assignment", energy: -10, pressure: -15, support: 20, points: 2, isTeacher: true },
+      { id: "maths", time: "1:20", period: "Maths", label: "Catch up on maths homework", energy: -10, pressure: -10, support: 0, points: 2 },
+      { id: "rest", time: "2:20", period: "Free period", label: "Use the free period to rest", energy: 20, pressure: -5, support: 0, points: 0, note: "Alex puts on headphones. The Manics. Much needed." }
+    ],
+    teacherChoices: [
+      { text: "\"I've had some stuff going on at home. I'm trying to keep up.\"", effect: { pressure: -10, support: 20 }, response: "\"I appreciate you telling me. We can look at extensions if you need them. My door is open.\"" },
+      { text: "\"Sorry, I know. I'll sort it.\"", effect: { pressure: 5 }, response: "\"All right. Let me know if anything comes up.\"" },
+      { text: "\"I'm a young carer. It's been a difficult few weeks.\"", effect: { pressure: -15, support: 25 }, response: "\"I didn't know that — thank you for telling me. Let me flag this with the pastoral team. Would that be okay?\"" }
+    ],
+    edu: "Many young carers struggle at school because of their responsibilities at home — not because of ability. Teachers who understand the signs and have the right support in place can make a significant difference to a young carer's education.",
+    reflection: "Would staff at your school recognise when a pupil might be a young carer? What support or training do teachers have to respond appropriately?",
+    cta: "Find out how schools can better identify and support young carers.",
+    ctaKey: "youngCarersWales"
+  },
+
+  /* Chapter 3 dialogue */
+  ch3: {
+    intro: "After school, Alex has a part-time shift at a local café. Important money — and Alex likes the job. Then a message arrives.",
+    homeMessage: "📱 Mum: 'Sorry love. Surgery called — need to pick up an updated prescription form before 5. Can't get out today. Really sorry xx'",
+    managerChoices: [
+      {
+        text: "\"Rhian, I've just had a message from home. I might need to leave early — I'm sorry.\"",
+        effect: { support: 10, pressure: -5 },
+        response: "\"Is everything okay? Take the time you need — family comes first. Can you do the second half when you're back?\"",
+        consequence: "Rhian is understanding. You collect the form and make it back for the second half of the shift. The relief is real."
+      },
+      {
+        text: "Start the shift and try to figure it out later.",
+        effect: { pressure: 15, energy: -10 },
+        response: "\"You should have said earlier! Go, go. We'll manage.\"",
+        consequence: "You work the first hour increasingly distracted, then have to tell Rhian anyway. Less time, more stress. You make it, but only just."
+      },
+      {
+        text: "\"Something's come up at home. Could I take an hour and make up the time?\"",
+        effect: { support: 15, pressure: -10 },
+        response: "\"Of course. Take whatever you need. And Alex — if this comes up again, just tell me. We can be flexible.\" She adds quietly: \"I used to be a carer myself.\"",
+        consequence: "Rhian's flexibility makes an enormous difference. You feel supported rather than squeezed."
+      }
+    ],
+    edu: "Young carers with part-time jobs may need flexibility from their employers. Caring responsibilities don't follow a schedule. Employers who have clear, supportive policies — and managers who understand — can make a real difference to whether a young person can stay in employment at all.",
+    reflection: "Would your workplace recognise an employee who has caring responsibilities? Are there clear policies and practical support in place?",
+    cta: "Find out how employers can support young carers in the workplace.",
+    ctaKey: "employerSupport"
+  },
+
+  /* Chapter 4 budget */
+  ch4: {
+    intro: "The shift is done. Alex has £38 for the rest of the week. It's Tuesday.",
+    budget: 38,
+    items: [
+      { id: "bus", label: "Bus pass top-up (3 days)", cost: 9, essential: true, tooltip: "You need this to get to school and work." },
+      { id: "lunch", label: "School lunch (3 days)", cost: 8, essential: true, tooltip: "The school canteen is cheaper than buying food outside." },
+      { id: "phone", label: "Phone credit", cost: 5, essential: true, tooltip: "You need to stay reachable in case there's an emergency at home." },
+      { id: "prescription", label: "Prescription charge (unexpected)", cost: 9, essential: true, tooltip: "This morning's prescription wasn't exempt — you didn't know until now. [NOTE: Verify exemption rules with Carers Trust before publishing.]" },
+      { id: "art", label: "Art supplies for portfolio", cost: 12, essential: false, tooltip: "You need these for your assessed portfolio next month. You could borrow some, but it's not ideal." },
+      { id: "cinema", label: "Cinema with Jamie and Priya on Friday", cost: 11, essential: false, tooltip: "They're both going. You'd really like to be there." }
+    ],
+    edu: "Young carers may face financial pressures that other young people don't. Unexpected costs — a prescription charge, a broken item, an extra bus fare — can quickly affect whether they can join in with ordinary social activities. [NOTE: Do not add specific benefit rates or eligibility rules without verification from Carers Trust.]",
+    reflection: "What financial support is available locally for young carers? Could your organisation offer bursaries, small grants or other practical help to allow young carers to access activities and social opportunities?",
+    cta: "Find out about financial support available for young carers.",
+    ctaKey: "financialSupport"
+  },
+
+  /* Chapter 5 messages */
+  ch5: {
+    intro: "The day is nearly done. Jamie has messaged about Friday.",
+    messages: [
+      { from: "jamie", text: "yooo are you coming Friday?? Priya's already in 🎬", time: "7:31pm", auto: true },
+      { from: "alex", choices: [
+        { id: "positive", text: "\"Definitely in! I'll confirm tomorrow 😊\"", effect: { energy: 5, support: 10 } },
+        { id: "vague", text: "\"Might be tricky — will let you know.\"", effect: { pressure: 5 } },
+        { id: "decline", text: "\"Can't this week, sorry.\"", effect: { pressure: 10, energy: -5 } }
+      ]},
+      { from: "jamie", conditional: {
+        positive: "YES!! it's gonna be sick. priya says if you don't come she's sitting next to you in spirit 👻",
+        vague: "ah ok no worries. hope everything's alright? lmk 💙",
+        decline: "aw gutted :( everything okay? you seem a bit stressed lately"
+      }, time: "7:35pm" },
+      { from: "alex", conditionalChoices: {
+        positive: [{ id: "p2", text: "\"Can't wait. Need this after the week I'm having 😂\"", effect: { energy: 10 } }],
+        vague: [
+          { id: "v2a", text: "\"Yeah all good, just need to check a few things.\"" },
+          { id: "v2b", text: "\"Things a bit hectic at home. I'll explain when I see you.\"", effect: { support: 15, pressure: -10 } }
+        ],
+        decline: [
+          { id: "d2a", text: "\"Yeah, bit of a tough week. Next time for sure.\"" },
+          { id: "d2b", text: "\"Home stuff — can't really explain right now. But I'm fine.\"", effect: { pressure: 5 } },
+          { id: "d2c", text: "\"I'm a young carer — it comes with the territory sometimes. I'll tell you about it.\"", effect: { support: 20, pressure: -15 } }
+        ]
+      }},
+      { from: "jamie", finalConditional: {
+        p2: "😂😂 same honestly. see you Friday!!",
+        v2a: "no worries, seriously. we'll save you a seat just in case 😊",
+        v2b: "of course. we're here for you. whatever you need. 💙",
+        d2a: "fair enough. we'll do something soon. you matter more than a film 🙌",
+        d2b: "that's cool, no pressure. I'm here if you want to talk 💙",
+        d2c: "oh wow — I didn't know. that makes so much sense. I'm really glad you told me. can we catch up properly soon? I want to understand 💙"
+      }, time: "7:40pm" }
+    ],
+    edu: "Young carers may find it difficult to maintain friendships and social lives when caring responsibilities interfere with plans. This can lead to isolation and a sense that they're different from their peers. Greater awareness — among friends, communities and the wider public — helps young carers feel less alone.",
+    reflection: "Would people in your community recognise the experience of young carers? How could your organisation or social channels help raise awareness?",
+    cta: "Help spread awareness of young carers in Wales.",
+    ctaKey: "awareness"
+  }
+};
+
+/* =====================================================
+   GAME STATE
+   ===================================================== */
+let state = {
+  lang: 'en',
+  chapter: 0,
+  stats: {
+    energy: CONFIG.character ? 75 : 75,
+    pressure: 25,
+    support: 50
+  },
+  timerEnabled: true,
+  reducedMotion: false,
+  textLarge: false,
+  ch1Outcome: null,
+  ch2Done: [],
+  ch2ActionsLeft: CONFIG.ch2.maxActions,
+  ch3Choice: null,
+  ch4Spent: [],
+  ch4Balance: CONFIG.ch4.budget,
+  ch5Path: [],
+  ch5Last: null,
+  paused: false
+};
+
+/* =====================================================
+   UTILITY
+   ===================================================== */
+function t(key) {
+  const c = CONFIG.content[state.lang];
+  return c[key] ?? CONFIG.content.en[key] ?? key;
+}
+
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+function announce(msg) {
+  const el = document.getElementById('live-region');
+  if (el) { el.textContent = ''; setTimeout(() => { el.textContent = msg; }, 50); }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem('alexgame', JSON.stringify({
+      chapter: state.chapter,
+      stats: state.stats,
+      ch1Outcome: state.ch1Outcome,
+      ch3Choice: state.ch3Choice,
+      ch4Spent: state.ch4Spent,
+      ch5Path: state.ch5Path
+    }));
+  } catch(e) {}
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) {
+    el.classList.add('active');
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('game-root').scrollTop = 0;
+  }
+}
+
+/* =====================================================
+   STATS
+   ===================================================== */
+function applyEffect(effect) {
+  if (!effect) return;
+  if (effect.energy !== undefined) state.stats.energy = clamp(state.stats.energy + effect.energy, 0, 100);
+  if (effect.pressure !== undefined) state.stats.pressure = clamp(state.stats.pressure + effect.pressure, 0, 100);
+  if (effect.support !== undefined) state.stats.support = clamp(state.stats.support + effect.support, 0, 100);
+  renderHUD();
+}
+
+function renderHUD() {
+  const e = state.stats.energy, p = state.stats.pressure, s = state.stats.support;
+  const be = document.getElementById('bar-energy');
+  const bp = document.getElementById('bar-pressure');
+  const bs = document.getElementById('bar-support');
+  if (be) { be.style.width = e + '%'; be.parentElement.setAttribute('aria-valuenow', e); }
+  if (bp) { bp.style.width = p + '%'; bp.parentElement.setAttribute('aria-valuenow', p); }
+  if (bs) { bs.style.width = s + '%'; bs.parentElement.setAttribute('aria-valuenow', s); }
+  // Energy turns red when low
+  if (be) be.style.background = e < 30 ? 'var(--danger)' : e < 60 ? 'var(--primary)' : 'var(--success)';
+}
+
+function updateChapterDots(current) {
+  const container = document.getElementById('chapter-dots');
+  if (!container) return;
+  container.innerHTML = '';
+  for (let i = 1; i <= 5; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'chapter-dot';
+    dot.setAttribute('role', 'listitem');
+    const labels = ['Pharmacy', 'School', 'Work', 'Money', 'Social Life'];
+    dot.setAttribute('aria-label', `Chapter ${i}: ${labels[i-1]}${i < current ? ' — complete' : i === current ? ' — current' : ''}`);
+    if (i < current) dot.classList.add('done');
+    else if (i === current) dot.classList.add('current');
+    container.appendChild(dot);
+  }
+}
+
+function showHUD(chapterNum, titleText) {
+  const hud = document.getElementById('hud');
+  hud.classList.add('visible');
+  document.getElementById('hud-title').textContent = titleText || '';
+  updateChapterDots(chapterNum);
+  renderHUD();
+}
+
+/* =====================================================
+   NAVIGATION
+   ===================================================== */
+function startGame() {
+  showScreen('screen-intro');
+  document.getElementById('hud').classList.remove('visible');
+}
+
+function restartGame() {
+  state.stats = { energy: 75, pressure: 25, support: 50 };
+  state.ch1Outcome = null;
+  state.ch2Done = [];
+  state.ch2ActionsLeft = CONFIG.ch2.maxActions;
+  state.ch3Choice = null;
+  state.ch4Spent = [];
+  state.ch4Balance = CONFIG.ch4.budget;
+  state.ch5Path = [];
+  state.ch5Last = null;
+  showScreen('screen-title');
+  document.getElementById('hud').classList.remove('visible');
+}
+
+function goToMenu() {
+  showScreen('screen-title');
+  document.getElementById('hud').classList.remove('visible');
+  if (state.paused) togglePause();
+}
+
+function startChapter(n) {
+  state.chapter = n;
+  saveProgress();
+  if (n === 1) renderCh1();
+  else if (n === 2) renderCh2();
+  else if (n === 3) renderCh3();
+  else if (n === 4) renderCh4();
+  else if (n === 5) renderCh5();
+  else if (n === 6) showClosing();
+}
+
+/* =====================================================
+   REFLECTION SCREEN
+   ===================================================== */
+function showReflection(data, nextChapter) {
+  document.getElementById('reflect-chapter-label').textContent = data.title || 'Reflection';
+  document.getElementById('reflect-chapter-sub').textContent = '';
+
+  const conseqEl = document.getElementById('reflect-consequence');
+  if (data.consequence) {
+    conseqEl.style.display = 'block';
+    conseqEl.innerHTML = `<strong>What happened</strong>${data.consequence}`;
+  } else {
+    conseqEl.style.display = 'none';
+  }
+
+  document.getElementById('reflect-edu').textContent = data.edu;
+  document.getElementById('reflect-q').textContent = data.reflection;
+  document.getElementById('reflect-cta-text').textContent = data.cta;
+  const ctaLink = document.getElementById('reflect-cta-link');
+  ctaLink.href = CONFIG.resources[data.ctaKey] || '#';
+  ctaLink.textContent = 'Find out more ↗';
+
+  const nav = document.getElementById('reflect-nav');
+  nav.innerHTML = '';
+  if (nextChapter) {
+    const labels = ['', 'Pharmacy', 'School', 'Work', 'Money', 'Social Life'];
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = `Next: Chapter ${nextChapter} — ${labels[nextChapter]} →`;
+    btn.onclick = () => startChapter(nextChapter);
+    nav.appendChild(btn);
+  } else {
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = 'See the ending →';
+    btn.onclick = () => showScreen('screen-closing');
+    nav.appendChild(btn);
+  }
+  const replayBtn = document.createElement('button');
+  replayBtn.className = 'btn btn-secondary btn-sm';
+  replayBtn.textContent = 'Replay this chapter';
+  replayBtn.onclick = () => startChapter(state.chapter);
+  nav.appendChild(replayBtn);
+
+  showScreen('screen-reflection');
+  announce('Chapter complete. Reflection available.');
+}
+
+/* =====================================================
+   CHAPTER 1: PHARMACY
+   ===================================================== */
+let ch1TimerInterval = null;
+let ch1TimerSeconds = 60;
+let ch1TimerActive = false;
+
+function renderCh1() {
+  showScreen('screen-ch1');
+  showHUD(1, '7:45am · Pharmacy');
+  state.ch1CurrentScene = 's1';
+  renderCh1Scene('s1');
+
+  if (state.timerEnabled) {
+    startCh1Timer();
+  }
+}
+
+function startCh1Timer() {
+  ch1TimerSeconds = 60;
+  ch1TimerActive = true;
+  document.getElementById('ch1-timer-row').style.display = 'block';
+  if (ch1TimerInterval) clearInterval(ch1TimerInterval);
+  ch1TimerInterval = setInterval(() => {
+    ch1TimerSeconds--;
+    const pct = (ch1TimerSeconds / 60) * 100;
+    const bar = document.getElementById('timer-bar');
+    if (bar) bar.style.width = pct + '%';
+    if (bar) bar.style.background = pct < 30 ? 'var(--danger)' : 'var(--primary)';
+    if (ch1TimerSeconds <= 0) {
+      clearInterval(ch1TimerInterval);
+      ch1TimerActive = false;
+      applyEffect({ pressure: 15 });
+    }
+  }, 1000);
+}
+
+function skipTimer() {
+  if (ch1TimerInterval) clearInterval(ch1TimerInterval);
+  ch1TimerActive = false;
+  document.getElementById('ch1-timer-row').style.display = 'none';
+}
+
+function renderCh1Scene(sceneId) {
+  const scene = CONFIG.ch1.scenes[sceneId];
+  if (!scene) return;
+
+  if (scene.__end) {
+    if (ch1TimerInterval) clearInterval(ch1TimerInterval);
+    state.ch1Outcome = scene.outcome;
+    const outcome = CONFIG.ch1.outcomes[scene.outcome];
+    showReflection({
+      title: outcome.title,
+      consequence: outcome.consequence,
+      edu: outcome.edu,
+      reflection: outcome.reflection,
+      cta: outcome.cta,
+      ctaKey: outcome.ctaKey
+    }, 2);
+    return;
+  }
+
+  if (scene.outcome) {
+    if (ch1TimerInterval) clearInterval(ch1TimerInterval);
+    state.ch1Outcome = scene.outcome;
+    const outcome = CONFIG.ch1.outcomes[scene.outcome];
+    showReflection({
+      title: outcome.title,
+      consequence: outcome.consequence,
+      edu: outcome.edu,
+      reflection: outcome.reflection,
+      cta: outcome.cta,
+      ctaKey: outcome.ctaKey
+    }, 2);
+    return;
+  }
+
+  const wrap = document.getElementById('ch1-dialogue');
+  wrap.innerHTML = '';
+
+  if (scene.narration) {
+    const nar = document.createElement('div');
+    nar.className = 'narration';
+    nar.textContent = scene.narration;
+    wrap.appendChild(nar);
+  }
+
+  if (scene.npc) {
+    const box = document.createElement('div');
+    box.className = 'dialogue-box npc-box';
+    box.innerHTML = `<div class="speaker-name">${scene.speaker || 'NPC'}</div><div class="dialogue-text">${scene.npc}</div>`;
+    wrap.appendChild(box);
+  }
+
+  if (scene.choices) {
+    const choicesEl = document.createElement('div');
+    choicesEl.className = 'choices';
+    scene.choices.forEach((choice, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = `<span class="key-hint">[${i+1}]</span>${choice.text}`;
+      btn.setAttribute('data-key', i + 1);
+      btn.onclick = () => {
+        if (choice.effect) applyEffect(choice.effect);
+        renderCh1Scene(choice.next);
+      };
+      choicesEl.appendChild(btn);
+    });
+    wrap.appendChild(choicesEl);
+
+    // Keyboard shortcuts
+    wrap._keyHandler = (e) => {
+      const idx = parseInt(e.key) - 1;
+      if (idx >= 0 && idx < scene.choices.length) {
+        document.querySelectorAll('.choice-btn')[idx]?.click();
+      }
+    };
+    document.addEventListener('keydown', wrap._keyHandler);
+  }
+  announce(scene.npc || scene.narration || 'New scene');
+}
+
+/* =====================================================
+   CHAPTER 2: SCHOOL
+   ===================================================== */
+function renderCh2() {
+  showScreen('screen-ch2');
+  showHUD(2, '8:40am · School');
+  state.ch2Done = [];
+  state.ch2ActionsLeft = CONFIG.ch2.maxActions;
+  renderCh2UI();
+}
+
+function renderCh2UI() {
+  const wrap = document.getElementById('ch2-content');
+  wrap.innerHTML = '';
+
+  // Late arrival note
+  if (state.ch1Outcome === 'late') {
+    const lateNote = document.createElement('div');
+    lateNote.className = 'consequence-box';
+    lateNote.innerHTML = '<strong>Late arrival</strong>The delay at the pharmacy means a late mark at registration. This kind of thing happens regularly.';
+    applyEffect({ pressure: 10 });
+    wrap.appendChild(lateNote);
+  }
+
+  // Intro
+  const intro = document.createElement('div');
+  intro.className = 'narration';
+  intro.textContent = CONFIG.ch2.intro;
+  wrap.appendChild(intro);
+
+  // AP counter
+  const ap = document.createElement('div');
+  ap.className = 'ap-counter';
+  ap.id = 'ap-counter';
+  updateAPCounter(ap);
+  wrap.appendChild(ap);
+
+  // Task list
+  const tl = document.createElement('div');
+  tl.className = 'timetable';
+  tl.id = 'ch2-timetable';
+
+  CONFIG.ch2.tasks.forEach(task => {
+    const row = document.createElement('button');
+    row.className = 'period-row';
+    row.dataset.taskId = task.id;
+    row.setAttribute('aria-label', `${task.period} at ${task.time}: ${task.label}`);
+
+    if (state.ch2Done.includes(task.id)) {
+      row.classList.add('done');
+      row.disabled = true;
+      row.innerHTML = `<span class="period-time">${task.time}</span><span class="period-label">${task.label}</span><span class="period-pts" aria-label="Done">✓</span>`;
+    } else {
+      const pts = task.points > 0 ? `+${task.points}pts` : '';
+      row.innerHTML = `<span class="period-time">${task.time}</span><span class="period-label">${task.label}</span><span class="period-pts">${pts}</span>`;
+      row.onclick = () => doCh2Task(task);
+    }
+    tl.appendChild(row);
+  });
+
+  wrap.appendChild(tl);
+
+  // End day button
+  const endBtn = document.createElement('button');
+  endBtn.className = 'btn mt-16';
+  endBtn.id = 'ch2-end-btn';
+  endBtn.textContent = 'End the school day →';
+  endBtn.onclick = () => finishCh2();
+  wrap.appendChild(endBtn);
+}
+
+function updateAPCounter(el) {
+  if (!el) el = document.getElementById('ap-counter');
+  if (!el) return;
+  const pips = Array.from({ length: CONFIG.ch2.maxActions }, (_, i) =>
+    `<div class="ap-pip${i >= state.ch2ActionsLeft ? ' used' : ''}" aria-hidden="true"></div>`
+  ).join('');
+  el.innerHTML = `<span style="font-size:0.8rem;color:var(--text-dim)">Focus left today:</span><div class="ap-pips">${pips}</div><span style="font-size:0.75rem;color:var(--text-dim)">(Choose ${state.ch2ActionsLeft} more)</span>`;
+}
+
+function doCh2Task(task) {
+  if (state.ch2Done.includes(task.id)) return;
+  if (state.ch2ActionsLeft <= 0 && !task.isTeacher) {
+    announce('No focus left today. End the school day or choose a task you have already committed to.');
+    return;
+  }
+
+  if (task.isTeacher) {
+    renderCh2TeacherScene();
+    return;
+  }
+
+  state.ch2Done.push(task.id);
+  if (state.ch2ActionsLeft > 0) state.ch2ActionsLeft--;
+
+  applyEffect({ energy: task.energy || 0, pressure: task.pressure || 0, support: task.support || 0 });
+
+  if (task.note) announce(task.note);
+  renderCh2UI();
+}
+
+function renderCh2TeacherScene() {
+  const wrap = document.getElementById('ch2-content');
+  wrap.innerHTML = '';
+
+  const nar = document.createElement('div');
+  nar.className = 'narration';
+  nar.textContent = 'Mr Davies, your form tutor, catches you in the corridor at lunchtime.';
+  wrap.appendChild(nar);
+
+  const box = document.createElement('div');
+  box.className = 'dialogue-box npc-box';
+  box.innerHTML = '<div class="speaker-name">Mr Davies</div><div class="dialogue-text">"Alex — have you got a minute? I noticed you\'ve missed a couple of deadlines this term."</div>';
+  wrap.appendChild(box);
+
+  const choices = document.createElement('div');
+  choices.className = 'choices';
+
+  CONFIG.ch2.teacherChoices.forEach(choice => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = choice.text;
+    btn.onclick = () => {
+      applyEffect(choice.effect);
+      state.ch2Done.push('teacher');
+      wrap.innerHTML = '';
+
+      const r = document.createElement('div');
+      r.className = 'dialogue-box npc-box';
+      r.innerHTML = `<div class="speaker-name">Mr Davies</div><div class="dialogue-text">${choice.response}</div>`;
+      wrap.appendChild(r);
+
+      const continueBtn = document.createElement('button');
+      continueBtn.className = 'btn mt-16';
+      continueBtn.textContent = 'Continue the day';
+      continueBtn.onclick = () => renderCh2UI();
+      wrap.appendChild(continueBtn);
+      announce(choice.response);
+    };
+    choices.appendChild(btn);
+  });
+
+  wrap.appendChild(choices);
+
+  const backBtn = document.createElement('button');
+  backBtn.className = 'btn btn-secondary btn-sm mt-8';
+  backBtn.textContent = '← Back';
+  backBtn.onclick = () => renderCh2UI();
+  wrap.appendChild(backBtn);
+}
+
+function finishCh2() {
+  showReflection({
+    title: 'School — Chapter Complete',
+    consequence: `Alex managed ${state.ch2Done.length} tasks today. The day took its toll — but art was a bright spot.`,
+    edu: CONFIG.ch2.edu,
+    reflection: CONFIG.ch2.reflection,
+    cta: CONFIG.ch2.cta,
+    ctaKey: CONFIG.ch2.ctaKey
+  }, 3);
+}
+
+/* =====================================================
+   CHAPTER 3: WORK
+   ===================================================== */
+function renderCh3() {
+  showScreen('screen-ch3');
+  showHUD(3, '3:30pm · Work');
+
+  const wrap = document.getElementById('ch3-dialogue');
+  wrap.innerHTML = '';
+
+  const intro = document.createElement('div');
+  intro.className = 'narration';
+  intro.textContent = CONFIG.ch3.intro;
+  wrap.appendChild(intro);
+
+  // Show home message
+  const msg = document.createElement('div');
+  msg.className = 'consequence-box';
+  msg.style.borderLeftColor = 'var(--secondary)';
+  msg.innerHTML = `<strong>📱 Message from Mum</strong>${CONFIG.ch3.homeMessage}`;
+  wrap.appendChild(msg);
+
+  const nar = document.createElement('div');
+  nar.className = 'narration';
+  nar.textContent = 'You\'ve just arrived. Rhian, your manager, is behind the counter.';
+  wrap.appendChild(nar);
+
+  const box = document.createElement('div');
+  box.className = 'dialogue-box npc-box';
+  box.innerHTML = '<div class="speaker-name">Rhian</div><div class="dialogue-text">"Alex! Good timing — we\'re a bit short-staffed today."</div>';
+  wrap.appendChild(box);
+
+  const choices = document.createElement('div');
+  choices.className = 'choices';
+
+  CONFIG.ch3.managerChoices.forEach((choice, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<span class="key-hint">[${i+1}]</span>${choice.text}`;
+    btn.onclick = () => {
+      state.ch3Choice = i;
+      applyEffect(choice.effect);
+      wrap.innerHTML = '';
+
+      const resp = document.createElement('div');
+      resp.className = 'dialogue-box npc-box';
+      resp.innerHTML = `<div class="speaker-name">Rhian</div><div class="dialogue-text">${choice.response}</div>`;
+      wrap.appendChild(resp);
+
+      const cons = document.createElement('div');
+      cons.className = 'consequence-box';
+      cons.innerHTML = `<strong>What happens</strong>${choice.consequence}`;
+      wrap.appendChild(cons);
+
+      const btn2 = document.createElement('button');
+      btn2.className = 'btn mt-16';
+      btn2.textContent = 'End the shift →';
+      btn2.onclick = () => finishCh3();
+      wrap.appendChild(btn2);
+
+      announce(choice.response);
+    };
+    choices.appendChild(btn);
+  });
+
+  wrap.appendChild(choices);
+}
+
+function finishCh3() {
+  showReflection({
+    title: 'Work — Chapter Complete',
+    edu: CONFIG.ch3.edu,
+    reflection: CONFIG.ch3.reflection,
+    cta: CONFIG.ch3.cta,
+    ctaKey: CONFIG.ch3.ctaKey
+  }, 4);
+}
+
+/* =====================================================
+   CHAPTER 4: MONEY
+   ===================================================== */
+function renderCh4() {
+  showScreen('screen-ch4');
+  showHUD(4, '5:45pm · Money');
+  state.ch4Spent = [];
+  state.ch4Balance = CONFIG.ch4.budget;
+  renderCh4UI();
+}
+
+function renderCh4UI() {
+  const wrap = document.getElementById('ch4-content');
+  wrap.innerHTML = '';
+
+  const intro = document.createElement('div');
+  intro.className = 'narration';
+  intro.textContent = CONFIG.ch4.intro;
+  wrap.appendChild(intro);
+
+  const header = document.createElement('div');
+  header.className = 'budget-header';
+  header.innerHTML = `
+    <div>
+      <div class="budget-label">Remaining this week</div>
+      <div class="budget-amount" id="ch4-balance">£${state.ch4Balance.toFixed(2)}</div>
+    </div>
+    <div style="font-size:0.75rem;color:var(--text-dim);text-align:right">
+      <span style="color:var(--danger)">■</span> Essential
+    </div>
+  `;
+  wrap.appendChild(header);
+
+  const itemsWrap = document.createElement('div');
+  itemsWrap.className = 'budget-items';
+
+  CONFIG.ch4.items.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'budget-item' + (item.essential ? ' essential' : '');
+    if (state.ch4Spent.includes(item.id)) row.classList.add('spent');
+
+    row.setAttribute('tabindex', '0');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', `${item.label}, costs £${item.cost}${item.essential ? ', essential' : ''}`);
+
+    const done = state.ch4Spent.includes(item.id + '_skip') || state.ch4Spent.includes(item.id);
+
+    row.innerHTML = `
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px">
+          ${item.essential ? '<span class="essential-tag">Essential</span>' : ''}
+          <span class="item-label">${item.label}</span>
+        </div>
+        <div class="item-tooltip">${item.tooltip}</div>
+      </div>
+      <div class="item-cost">£${item.cost}</div>
+      ${!done ? `
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button class="btn btn-sm btn-danger" onclick="ch4Buy('${item.id}', ${item.cost})">Spend</button>
+          ${!item.essential ? `<button class="btn btn-sm btn-dim" onclick="ch4Skip('${item.id}')">Skip</button>` : ''}
+        </div>
+      ` : `<div style="color:var(--success);font-size:0.75rem">${state.ch4Spent.includes(item.id) ? '✓ Spent' : '✗ Skipped'}</div>`}
+    `;
+
+    itemsWrap.appendChild(row);
+  });
+
+  wrap.appendChild(itemsWrap);
+
+  const allDone = CONFIG.ch4.items.every(item =>
+    state.ch4Spent.includes(item.id) || state.ch4Spent.includes(item.id + '_skip')
+  );
+
+  if (allDone) {
+    const summary = document.createElement('div');
+    summary.className = 'consequence-box mt-16';
+
+    const skipped = CONFIG.ch4.items.filter(i => state.ch4Spent.includes(i.id + '_skip'));
+    const skippedText = skipped.length > 0
+      ? `Alex had to go without: ${skipped.map(i => i.label).join(', ')}.`
+      : 'Alex managed to cover everything — just about.';
+
+    summary.innerHTML = `<strong>End of the week budget</strong>${skippedText} £${state.ch4Balance.toFixed(2)} left.`;
+    wrap.appendChild(summary);
+
+    if (skipped.some(i => i.id === 'cinema')) {
+      applyEffect({ pressure: 10, energy: -5 });
+      const socialNote = document.createElement('div');
+      socialNote.className = 'narration';
+      socialNote.textContent = 'The cinema with Jamie and Priya — that\'s not happening this week. It\'s not the first time.';
+      wrap.appendChild(socialNote);
+    }
+
+    const btn = document.createElement('button');
+    btn.className = 'btn mt-16';
+    btn.textContent = 'End the day →';
+    btn.onclick = () => finishCh4();
+    wrap.appendChild(btn);
+  }
+}
+
+function ch4Buy(id, cost) {
+  if (state.ch4Balance < cost) {
+    announce(`Not enough money for this. You have £${state.ch4Balance.toFixed(2)} left.`);
+    return;
+  }
+  state.ch4Balance -= cost;
+  state.ch4Spent.push(id);
+  renderCh4UI();
+}
+
+function ch4Skip(id) {
+  state.ch4Spent.push(id + '_skip');
+  renderCh4UI();
+}
+
+function finishCh4() {
+  showReflection({
+    title: 'Money — Chapter Complete',
+    edu: CONFIG.ch4.edu,
+    reflection: CONFIG.ch4.reflection,
+    cta: CONFIG.ch4.cta,
+    ctaKey: CONFIG.ch4.ctaKey
+  }, 5);
+}
+
+/* =====================================================
+   CHAPTER 5: SOCIAL LIFE
+   ===================================================== */
+let ch5MessageIndex = 0;
+let ch5FirstChoice = null;
+let ch5SecondChoice = null;
+
+function renderCh5() {
+  showScreen('screen-ch5');
+  showHUD(5, '7:30pm · Social Life');
+  ch5MessageIndex = 0;
+  ch5FirstChoice = null;
+  ch5SecondChoice = null;
+  state.ch5Path = [];
+  document.getElementById('ch5-messages').innerHTML = '';
+  document.getElementById('ch5-choices').innerHTML = '';
+  showNextCh5Message();
+}
+
+function showNextCh5Message() {
+  const messages = CONFIG.ch5.messages;
+  if (ch5MessageIndex >= messages.length) {
+    finishCh5();
+    return;
+  }
+
+  const msg = messages[ch5MessageIndex];
+
+  if (msg.auto !== undefined || (msg.from !== 'alex' && !msg.choices && !msg.conditionalChoices && !msg.finalConditional)) {
+    // NPC message
+    addMessage(msg.from, msg.text, msg.time);
+    ch5MessageIndex++;
+    setTimeout(() => showNextCh5Message(), 600);
+    return;
+  }
+
+  if (msg.conditional) {
+    // NPC conditional response
+    const text = msg.conditional[ch5FirstChoice] || msg.conditional[Object.keys(msg.conditional)[0]];
+    addMessage(msg.from, text, msg.time);
+    ch5MessageIndex++;
+    setTimeout(() => showNextCh5Message(), 600);
+    return;
+  }
+
+  if (msg.finalConditional) {
+    const text = msg.finalConditional[ch5SecondChoice] || msg.finalConditional[Object.keys(msg.finalConditional)[0]];
+    addMessage(msg.from, text, msg.time);
+    ch5MessageIndex++;
+    setTimeout(() => showNextCh5Message(), 600);
+    return;
+  }
+
+  if (msg.choices) {
+    renderCh5Choices(msg.choices, (choiceId, effect) => {
+      ch5FirstChoice = choiceId;
+      state.ch5Path.push(choiceId);
+      if (effect) applyEffect(effect);
+      addMessage('alex', msg.choices.find(c => c.id === choiceId).text);
+      ch5MessageIndex++;
+      setTimeout(() => showNextCh5Message(), 400);
+    });
+    return;
+  }
+
+  if (msg.conditionalChoices) {
+    const opts = msg.conditionalChoices[ch5FirstChoice] || msg.conditionalChoices[Object.keys(msg.conditionalChoices)[0]];
+    renderCh5Choices(opts, (choiceId, effect) => {
+      ch5SecondChoice = choiceId;
+      state.ch5Path.push(choiceId);
+      if (effect) applyEffect(effect);
+      addMessage('alex', opts.find(c => c.id === choiceId).text);
+      ch5MessageIndex++;
+      setTimeout(() => showNextCh5Message(), 400);
+    });
+    return;
+  }
+
+  // Auto-advance
+  ch5MessageIndex++;
+  setTimeout(() => showNextCh5Message(), 300);
+}
+
+function addMessage(from, text, time) {
+  const thread = document.getElementById('ch5-messages');
+  const bubble = document.createElement('div');
+  bubble.className = `msg-bubble ${from === 'alex' ? 'from-alex' : 'from-other'}`;
+  const name = from === 'alex' ? 'Alex' : from.charAt(0).toUpperCase() + from.slice(1);
+  bubble.innerHTML = `<div class="msg-name">${name}</div>${text}${time ? `<div class="msg-time">${time}</div>` : ''}`;
+  thread.appendChild(bubble);
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function renderCh5Choices(choices, onSelect) {
+  const choicesEl = document.getElementById('ch5-choices');
+  choicesEl.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'choices';
+  choices.forEach(choice => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = choice.text;
+    btn.onclick = () => {
+      choicesEl.innerHTML = '';
+      onSelect(choice.id, choice.effect);
+    };
+    wrap.appendChild(btn);
+  });
+  choicesEl.appendChild(wrap);
+}
+
+function finishCh5() {
+  document.getElementById('ch5-choices').innerHTML = '';
+  const intro = document.createElement('div');
+  intro.className = 'narration';
+  intro.textContent = 'The day is finally done. Alex puts the phone down and lies back. Tomorrow is another day.';
+  document.getElementById('ch5-messages').appendChild(intro);
+
+  setTimeout(() => {
+    showReflection({
+      title: 'Social Life — Chapter Complete',
+      edu: CONFIG.ch5.edu,
+      reflection: CONFIG.ch5.reflection,
+      cta: CONFIG.ch5.cta,
+      ctaKey: CONFIG.ch5.ctaKey
+    }, null);
+  }, 1500);
+}
+
+/* =====================================================
+   CLOSING SEQUENCE
+   ===================================================== */
+function showClosing() {
+  showScreen('screen-closing');
+  showHUD(6, 'Thursday · Return to the pharmacy');
+  updateChapterDots(6);
+}
+
+function showEnd() {
+  showScreen('screen-end');
+  document.getElementById('hud').classList.remove('visible');
+
+  // Render audience buttons
+  const grid = document.getElementById('audience-grid');
+  grid.innerHTML = '';
+  CONFIG.content[state.lang].audiences.forEach(aud => {
+    const btn = document.createElement('button');
+    btn.className = 'audience-btn';
+    btn.textContent = aud.label;
+    btn.onclick = () => {
+      document.querySelectorAll('.audience-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      const reflEl = document.getElementById('audience-reflection');
+      reflEl.textContent = aud.text;
+      reflEl.classList.add('visible');
+      announce(aud.text);
+    };
+    grid.appendChild(btn);
+  });
+
+  // Render resource links
+  const resourceGrid = document.getElementById('resource-grid');
+  resourceGrid.innerHTML = '';
+  CONFIG.content[state.lang].resourceLinks.forEach(link => {
+    const a = document.createElement('a');
+    a.className = 'resource-link';
+    a.href = CONFIG.resources[link.key] || '#';
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = link.label;
+    resourceGrid.appendChild(a);
+  });
+}
+
+/* =====================================================
+   PAUSE / SETTINGS
+   ===================================================== */
+function togglePause() {
+  state.paused = !state.paused;
+  const overlay = document.getElementById('pause-overlay');
+  overlay.classList.toggle('visible', state.paused);
+  if (state.paused && ch1TimerInterval) {
+    clearInterval(ch1TimerInterval);
+  } else if (!state.paused && ch1TimerActive && state.timerEnabled) {
+    startCh1Timer();
+  }
+}
+
+function toggleTimerSetting(val) {
+  state.timerEnabled = !val;
+  if (val) skipTimer();
+}
+
+function toggleMotion(val) {
+  state.reducedMotion = val;
+  document.documentElement.style.setProperty('--anim-duration', val ? '0s' : '0.3s');
+  if (val) {
+    document.querySelectorAll('*').forEach(el => {
+      el.style.animationDuration = '0s';
+      el.style.transitionDuration = '0s';
+    });
+  }
+}
+
+function toggleTextSize(val) {
+  state.textLarge = val;
+  document.body.classList.toggle('text-large', val);
+}
+
+/* =====================================================
+   LANGUAGE TOGGLE
+   ===================================================== */
+function toggleLang() {
+  state.lang = state.lang === 'en' ? 'cy' : 'en';
+  document.documentElement.lang = state.lang === 'cy' ? 'cy' : 'en';
+
+  // Update language buttons
+  const cyLabel = state.lang === 'en' ? 'Cymraeg' : 'English';
+  const langBtn = document.getElementById('lang-btn');
+  const titleLangBtn = document.getElementById('title-lang-btn');
+  if (langBtn) langBtn.textContent = cyLabel;
+  if (titleLangBtn) titleLangBtn.textContent = cyLabel;
+
+  // Update data-t elements
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const key = el.getAttribute('data-t');
+    el.textContent = t(key);
+  });
+
+  announce(`Language switched to ${state.lang === 'en' ? 'English' : 'Welsh'}`);
+}
+
+/* =====================================================
+   KEYBOARD NAVIGATION
+   ===================================================== */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (state.chapter > 0) togglePause();
+  }
+  if (e.key === 'p' || e.key === 'P') {
+    if (state.chapter > 0) togglePause();
+  }
+});
+
+/* =====================================================
+   DETECT REDUCED MOTION PREFERENCE
+   ===================================================== */
+if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  state.reducedMotion = true;
+  const checkbox = document.getElementById('toggle-motion');
+  if (checkbox) checkbox.checked = true;
+}
+
+/* =====================================================
+   INIT
+   ===================================================== */
+renderHUD();
+// Try to load saved progress
+try {
+  const saved = localStorage.getItem('alexgame');
+  if (saved) {
+    const s = JSON.parse(saved);
+    // Could offer to resume here — for simplicity, just show menu
+  }
+} catch(e) {}
+</script>
+</body>
+</html>
